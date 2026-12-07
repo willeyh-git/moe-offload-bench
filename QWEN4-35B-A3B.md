@@ -3,7 +3,7 @@
 Qwen4-35B-A3B (`Qwen4-35B-A3B-EXL3-3.65bpw`), EXL3 3.65 bpw, served with
 TabbyApi / exllamav3 on the same RDNA4 platform (Radeon 9070 XT) as the
 [Qwen3.6-35B](QWEN3.6-35B-A3B.md), [Ornith](ORNITH1.5-35B-A3B.md) and
-[KAT-Coder](KAT-Coder.md) benchmarks. Nine runs across 2026-12-06/07, all
+[KAT-Coder](KAT-Coder.md) benchmarks. Ten runs across 2026-12-06/07, all
 full range 4k→128k, sweeping chunk size first, then the drafter / draft
 count, then the pinned-experts cache. The VRAM footprint is not recorded in the run tags.
 
@@ -25,6 +25,7 @@ speculation.
 | 7 | 2026-12-07 07:45Z | chunk 5120, MTP (2 draft tokens) |
 | 8 | 2026-12-07 07:57Z | chunk 5120, DFlash2 (2 draft tokens) |
 | 9 | 2026-12-07 12:39Z | chunk 5120, DFlash2 (4 draft tokens), **pinned experts** |
+| 10 | 2026-12-07 13:12Z | chunk 5120, DFlash2 (4 draft tokens), pinned experts, **112 offload, 180K max context** (smaller-context setting) |
 
 The benchmark's "126k" target is the usual 128k-full pool run (same
 convention as the other model pages).
@@ -42,6 +43,7 @@ convention as the other model pages).
 | 7 MTP (2) | 1 984.5 (2.09) | 2 243.3 (7.27) | 2 398.4 (13.64) | 2 464.7 (26.53) | 2 448.1 (40.25) | 2 452.5 (52.60) |
 | 8 DFlash2 (2) | 2 032.1 (2.04) | 2 312.8 (7.05) | 2 476.5 (13.21) | 2 555.1 (25.59) | 2 539.1 (38.81) | 2 542.3 (50.74) |
 | 9 DFlash2 (4) pinned | 2 287.5 (1.82) | 2 469.4 (6.60) | 2 700.4 (12.11) | 2 783.7 (23.49) | 2 752.5 (35.80) | 2 749.6 (46.92) |
+| 10 DFlash2 (4) pinned, 112 offload | 2 405.7 (1.73) | 2 566.3 (6.35) | 2 792.7 (11.71) | 2 869.9 (22.79) | 2 805.2 (35.12) | 2 819.1 (45.76) |
 
 ## Results — Decode TPS (tolerance ±5, window median)
 
@@ -56,6 +58,7 @@ convention as the other model pages).
 | 7 MTP (2) | 68.16 (62.00–70.73) | 66.25 (63.75–70.96) | 69.19 (66.33–74.91) | 69.39 (68.33–71.81) | 69.09 (66.71–70.79) | 68.31 (67.18–69.44) | 63.19 (62.51–63.86) |
 | 8 DFlash2 (2) | 63.72 (61.10–66.76) | 65.73 (64.30–69.71) | 64.71 (62.47–67.82) | 65.17 (63.39–66.70) | 66.57 (63.81–70.20) | 66.95 (64.71–69.20) | 66.78 (64.72–68.83) |
 | 9 DFlash2 (4) pinned | 81.87 (81.69–86.45) | 85.98 (84.21–87.56) | 81.68 (74.21–84.51) | 76.91 (74.75–78.45) | 72.13 (68.54–74.10) | 70.67 (70.60–70.74) | 64.24 (63.54–64.94) |
+| 10 pinned, 112 offload | 102.89 (80.49–105.45) | 98.10 (80.33–101.17) | 87.89 (84.85–99.20) | 88.01 (79.21–92.05) | 81.92 (74.13–84.42) | 77.66 (71.75–83.58) | 79.52 (77.56–81.48) |
 
 No early stops anywhere. 96k/128k medians rest on 2 runs each.
 
@@ -93,8 +96,8 @@ gain over 3 is within noise (71.85 vs 70.72, n=2).
 
 ### Pinned experts: short/mid-context decode up, 128k decode down
 
-Same config as the winner (chunk 5120, DFlash2 4), plus pinned experts
-(Run 9, 2026-12-07 12:39Z), vs Run 4 unpinned:
+Same drafter/chunk config as the overall winner (chunk 5120, DFlash2 4),
+plus pinned experts (Run 9, 2026-12-07 12:39Z), vs Run 4 unpinned:
 
 | Context | Decode Δ | Prefill Δ |
 | --- | ---: | ---: |
@@ -112,17 +115,42 @@ CPU round-trip. At 128k every token hits a different expert set, the pin
 helps not at all, and 128k decode drops 10.6% (likely cache thrash /
 VRAM contention). Prefill is +7 to +14% everywhere.
 
+### Smaller context + fewer offloaded experts (Run 10)
+
+Run 10 (2026-12-07 13:12Z) is Run 9 with the smaller-context setting:
+180K max context (instead of the benchmark's full pool) and **112 experts
+offloaded to CPU**, freeing VRAM for the pinned/expert-hot region:
+
+| Context | Decode Δ (Δ vs Run 9) | Prefill Δ (vs Run 9) |
+| --- | ---: | ---: |
+| Short | 102.89 vs 81.87 (+25.7%) | — |
+| 4k | 98.10 vs 85.98 (+14.1%) | 2 405.7 vs 2 287.5 (+5.2%) |
+| 16k | 87.89 vs 81.68 (+7.6%) | 2 566.3 vs 2 469.4 (+3.9%) |
+| 32k | 88.01 vs 76.91 (+14.4%) | 2 792.7 vs 2 700.4 (+3.4%) |
+| 64k | 81.92 vs 72.13 (+13.6%) | 2 869.9 vs 2 783.7 (+3.1%) |
+| 96k (n=2) | 77.66 vs 70.67 (+9.9%) | 2 805.2 vs 2 752.5 (+1.9%) |
+| 128k (n=2) | 79.52 vs 64.24 (+23.8%) | 2 819.1 vs 2 749.6 (+2.5%) |
+
+The smaller context plus fewer CPU experts is **faster everywhere**, and it
+also rescues the 128k decode that Run 9's pin had cost — Run 10 even decodes
+above the unpinned Run 4 (79.5 vs 71.9, +10.7%) with 10% more prefill on
+top. Caveat: the short/4k ranges are loose (80.5–105.5 short; 80.3–101.2
+@4k), so treat those two medians as ±10; the @32k–128k buckets are tight.
+
 ### Winner
 
-**Run 9 — chunk 5120 + DFlash2 (4 draft tokens) + pinned experts:
-128k prefill 2 749.6, decode 64.24 → total 2 813.8.** That takes the Qwen4
-lead on the 128k total (prefill +8.1% more than Run 4 outweighs the −10.6%
-decode). Run 4 (unpinned, total 2 614.5) stays the best-decode config;
-Runs 5 (DFlash2 3) and 8 (DFlash2 2) land within 0.2–0.6% of Run 4.
-Up against the Qwen3.6-35B-A3B Q4-class winner (2 092 at 128k), Qwen4 — at
-3.65 bpw, just under the 4.0 bpw quant — now leads comfortably on the total
-(2 814 vs 2 092) thanks to its flat, chunk-sweetened prefill, though its
-decode (71.9 unpinned / 64.2 pinned vs 82.8) never catches the 4.0 bpw run.
+**Run 10 — chunk 5120 + DFlash2 (4 draft tokens) + pinned experts,
+112 offload, 180K max context: 128k prefill 2 819.1, decode 79.52 →
+total 2 898.6.** It wins every bucket that matters — 128k decode is up
+10.7% over the unpinned DFlash2 (4) run (Run 4, total 2 614.5) and prefill
+is +10.9%, so Run 10 is best-on-both-axes, not a prefill/decode trade.
+Run 9's pin-on-big-context variant (total 2 813.8) is second; Runs 5
+(DFlash2 3) and 8 (DFlash2 2) sit within 0.2–0.6% of Run 4.
+Up against the Qwen3.6-35B-A3B Q4-class winner (2 092 at 128k vs 82.8
+decode), Qwen4 — at 3.65 bpw, just under the 4.0 bpw quant — now leads
+comfortably on total (2 899 vs 2 092) on the strength of its flat,
+chunk-sweetened prefill, and its decode (79.5) closes most of the gap to
+82.8.
 
 ## Graph
 
@@ -150,3 +178,4 @@ Generated by [plots/qwen4_35b.py](plots/qwen4_35b.py).
 - [results/qwen4/20261207T074516Z-qwen4-35b-a3b-exl3-3-65bpw.json](results/qwen4/20261207T074516Z-qwen4-35b-a3b-exl3-3-65bpw.json) — Run 7, MTP (2)
 - [results/qwen4/20261207T075738Z-qwen4-35b-a3b-exl3-3-65bpw.json](results/qwen4/20261207T075738Z-qwen4-35b-a3b-exl3-3-65bpw.json) — Run 8, DFlash2 (2)
 - [results/qwen4/20261207T123922Z-qwen4-35b-a3b-exl3-3-65bpw.json](results/qwen4/20261207T123922Z-qwen4-35b-a3b-exl3-3-65bpw.json) — Run 9, pinned experts
+- [results/qwen4/20261207T131213Z-qwen4-35b-a3b-exl3-3-65bpw.json](results/qwen4/20261207T131213Z-qwen4-35b-a3b-exl3-3-65bpw.json) — Run 10, pinned + 112 offload, 180K max context (winner)

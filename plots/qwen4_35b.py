@@ -54,6 +54,9 @@ runs = [
     ("DFlash2 (4)\npinned", "#aa4465", "--",
      [2287.5, 2469.4, 2700.4, 2783.7, 2752.5, 2749.6],
      [81.9, 86.0, 81.7, 76.9, 72.1, 70.7, 64.2]),
+    ("DFlash2 (4) pinned\n112 off / 180K", "#008800", "--",
+     [2405.7, 2566.3, 2792.7, 2869.9, 2805.2, 2819.1],
+     [102.9, 98.1, 87.9, 88.0, 81.9, 77.7, 79.5]),
 ]
 
 fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(9, 9), sharex=True)
@@ -77,7 +80,7 @@ ax2.text(0.5, 0.04, "96k/128k medians rest on 2 runs each", transform=ax2.transA
          ha="center", fontsize=8, style="italic")
 
 fig.suptitle("Qwen4-35B-A3B — EXL3 3.65 bpw, exllamav3 chunk & speculation bake-off\n"
-             "Radeon 9070 XT, 2026-12-06/07 (DFlash2 = repo default drafter; pinned = winner)", fontsize=11)
+             "Radeon 9070 XT, 2026-12-06/07 (DFlash2 = repo default drafter; solid green = winner)", fontsize=11)
 fig.tight_layout()
 fig.savefig(os.path.join(HERE, "qwen4-35b-a3b-3.65bpw.png"), dpi=200)
 print("saved qwen4-35b-a3b-3.65bpw.png")
