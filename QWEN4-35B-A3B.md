@@ -3,9 +3,9 @@
 Qwen4-35B-A3B (`Qwen4-35B-A3B-EXL3-3.65bpw`), EXL3 3.65 bpw, served with
 TabbyApi / exllamav3 on the same RDNA4 platform (Radeon 9070 XT) as the
 [Qwen3.6-35B](QWEN3.6-35B-A3B.md), [Ornith](ORNITH1.5-35B-A3B.md) and
-[KAT-Coder](KAT-Coder.md) benchmarks. Eight runs across 2026-12-06/07, all
-full range 4k→128k, sweeping chunk size first and then the drafter / draft
-count. The VRAM footprint is not recorded in the run tags.
+[KAT-Coder](KAT-Coder.md) benchmarks. Nine runs across 2026-12-06/07, all
+full range 4k→128k, sweeping chunk size first, then the drafter / draft
+count, then the pinned-experts cache. The VRAM footprint is not recorded in the run tags.
 
 Per the repo convention, tags with `draft_num_tokens` but no `draft MTP`
 string use the repo-default **DFlash2** drafter; tags with `draft MTP` use
@@ -24,6 +24,7 @@ speculation.
 | 6 | 2026-12-07 07:31Z | chunk 5120, MTP (3 draft tokens) |
 | 7 | 2026-12-07 07:45Z | chunk 5120, MTP (2 draft tokens) |
 | 8 | 2026-12-07 07:57Z | chunk 5120, DFlash2 (2 draft tokens) |
+| 9 | 2026-12-07 12:39Z | chunk 5120, DFlash2 (4 draft tokens), **pinned experts** |
 
 The benchmark's "126k" target is the usual 128k-full pool run (same
 convention as the other model pages).
@@ -40,6 +41,7 @@ convention as the other model pages).
 | 6 MTP (3) | 1 968.8 (2.11) | 2 221.2 (7.34) | 2 384.8 (13.72) | 2 457.3 (26.61) | 2 439.2 (40.39) | 2 441.8 (52.83) |
 | 7 MTP (2) | 1 984.5 (2.09) | 2 243.3 (7.27) | 2 398.4 (13.64) | 2 464.7 (26.53) | 2 448.1 (40.25) | 2 452.5 (52.60) |
 | 8 DFlash2 (2) | 2 032.1 (2.04) | 2 312.8 (7.05) | 2 476.5 (13.21) | 2 555.1 (25.59) | 2 539.1 (38.81) | 2 542.3 (50.74) |
+| 9 DFlash2 (4) pinned | 2 287.5 (1.82) | 2 469.4 (6.60) | 2 700.4 (12.11) | 2 783.7 (23.49) | 2 752.5 (35.80) | 2 749.6 (46.92) |
 
 ## Results — Decode TPS (tolerance ±5, window median)
 
@@ -53,6 +55,7 @@ convention as the other model pages).
 | 6 MTP (3) | 59.19 (57.33–61.31) | 60.54 (58.81–65.24) | 64.05 (58.71–64.73) | 62.25 (60.40–64.26) | 62.92 (57.22–64.95) | 61.02 (59.67–62.38) | 61.37 (59.55–63.18) |
 | 7 MTP (2) | 68.16 (62.00–70.73) | 66.25 (63.75–70.96) | 69.19 (66.33–74.91) | 69.39 (68.33–71.81) | 69.09 (66.71–70.79) | 68.31 (67.18–69.44) | 63.19 (62.51–63.86) |
 | 8 DFlash2 (2) | 63.72 (61.10–66.76) | 65.73 (64.30–69.71) | 64.71 (62.47–67.82) | 65.17 (63.39–66.70) | 66.57 (63.81–70.20) | 66.95 (64.71–69.20) | 66.78 (64.72–68.83) |
+| 9 DFlash2 (4) pinned | 81.87 (81.69–86.45) | 85.98 (84.21–87.56) | 81.68 (74.21–84.51) | 76.91 (74.75–78.45) | 72.13 (68.54–74.10) | 70.67 (70.60–70.74) | 64.24 (63.54–64.94) |
 
 No early stops anywhere. 96k/128k medians rest on 2 runs each.
 
@@ -82,23 +85,44 @@ directional.
 | 2 | 66.78 | 63.19 | 63.72 | 68.16 |
 
 DFlash2 (4) and (3) are the outright best long-context configs at every
-bucket from 16k up; MTP trails by 9–15% at 128k and also costs ~4% prefill
-(2 452 vs 2 542). At 2 drafts MTP wins short-context (68.16 — best short
-decode of all runs) but still loses @128k (63.19 vs 66.78). Fewer DFlash2
+bucket from 16k up (pre-pinning); MTP trails by 9–15% at 128k and also costs
+~4% prefill (2 452 vs 2 542). At 2 drafts MTP wins short-context over DFlash2
+2 (68.16 vs 63.72) but still loses @128k (63.19 vs 66.78). Fewer DFlash2
 draft tokens hurt at long context (71.85 → 70.72 → 66.78), but the 4-draft
 gain over 3 is within noise (71.85 vs 70.72, n=2).
 
+### Pinned experts: short/mid-context decode up, 128k decode down
+
+Same config as the winner (chunk 5120, DFlash2 4), plus pinned experts
+(Run 9, 2026-12-07 12:39Z), vs Run 4 unpinned:
+
+| Context | Decode Δ | Prefill Δ |
+| --- | ---: | ---: |
+| Short | 81.87 vs 64.81 (+26.3%) | — |
+| 4k | 85.98 vs 72.47 (+18.6%) | 2 287.5 vs 2 003.7 (+14.2%) |
+| 16k | 81.68 vs 69.71 (+17.2%) | 2 469.4 vs 2 302.3 (+7.3%) |
+| 32k | 76.91 vs 73.66 (+4.4%) | 2 700.4 vs 2 469.8 (+9.3%) |
+| 64k | 72.13 vs 71.70 (+0.6%) | 2 783.7 vs 2 554.4 (+9.0%) |
+| 96k (n=2) | 70.67 vs 68.08 (+3.8%) | 2 752.5 vs 2 536.1 (+8.5%) |
+| 128k (n=2) | 64.24 vs 71.85 (−10.6%) | 2 749.6 vs 2 542.6 (+8.1%) |
+
+The pinned-expert region pays off up to ~64k (+0.6 to +26%) — small-context
+windows re-use the same experts, so keeping them resident in VRAM skips the
+CPU round-trip. At 128k every token hits a different expert set, the pin
+helps not at all, and 128k decode drops 10.6% (likely cache thrash /
+VRAM contention). Prefill is +7 to +14% everywhere.
+
 ### Winner
 
-**Run 4 — chunk 5120 + DFlash2 (4 draft tokens): 128k prefill 2 542.6,
-decode 71.85 → total 2 614.5.** Run 5 (DFlash2 3, total 2 610.8) is a
-statistical tie; Run 8 (DFlash2 2, 2 609.1) essentially too. The meaningful
-result is the tier ordering: defaults (<1 400) < chunk tune, no spec
-(~2 600) < chunk 5120 + DFlash2/MTP (2 500–2 615), with DFlash2 the top
-drafter. Up against the Qwen3.6-35B-A3B Q4-class winner (2 092 at 128k),
-Qwen4 — at 3.65 bpw, just under the 4.0 bpw quant — lands higher on the
-total (2 615 vs 2 092) thanks to its flat, chunk-sweetened prefill, but its
-decode (71.9 vs 82.8) never catches the 4.0 bpw run.
+**Run 9 — chunk 5120 + DFlash2 (4 draft tokens) + pinned experts:
+128k prefill 2 749.6, decode 64.24 → total 2 813.8.** That takes the Qwen4
+lead on the 128k total (prefill +8.1% more than Run 4 outweighs the −10.6%
+decode). Run 4 (unpinned, total 2 614.5) stays the best-decode config;
+Runs 5 (DFlash2 3) and 8 (DFlash2 2) land within 0.2–0.6% of Run 4.
+Up against the Qwen3.6-35B-A3B Q4-class winner (2 092 at 128k), Qwen4 — at
+3.65 bpw, just under the 4.0 bpw quant — now leads comfortably on the total
+(2 814 vs 2 092) thanks to its flat, chunk-sweetened prefill, though its
+decode (71.9 unpinned / 64.2 pinned vs 82.8) never catches the 4.0 bpw run.
 
 ## Graph
 
@@ -125,3 +149,4 @@ Generated by [plots/qwen4_35b.py](plots/qwen4_35b.py).
 - [results/qwen4/20261207T073100Z-qwen4-35b-a3b-exl3-3-65bpw.json](results/qwen4/20261207T073100Z-qwen4-35b-a3b-exl3-3-65bpw.json) — Run 6, MTP (3)
 - [results/qwen4/20261207T074516Z-qwen4-35b-a3b-exl3-3-65bpw.json](results/qwen4/20261207T074516Z-qwen4-35b-a3b-exl3-3-65bpw.json) — Run 7, MTP (2)
 - [results/qwen4/20261207T075738Z-qwen4-35b-a3b-exl3-3-65bpw.json](results/qwen4/20261207T075738Z-qwen4-35b-a3b-exl3-3-65bpw.json) — Run 8, DFlash2 (2)
+- [results/qwen4/20261207T123922Z-qwen4-35b-a3b-exl3-3-65bpw.json](results/qwen4/20261207T123922Z-qwen4-35b-a3b-exl3-3-65bpw.json) — Run 9, pinned experts

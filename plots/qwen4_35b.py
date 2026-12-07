@@ -13,6 +13,7 @@ tags without "draft MTP" run the repo-default DFlash2 drafter:
   6. chunk 5120, MTP (3 drafts)                20261207T073100Z
   7. chunk 5120, MTP (2 drafts)                20261207T074516Z
   8. chunk 5120, DFlash2 (2 drafts)            20261207T075738Z
+  9. chunk 5120, DFlash2 (4), pinned experts   20261207T123922Z
 """
 import os
 import matplotlib
@@ -50,6 +51,9 @@ runs = [
     ("DFlash2 (4)", "#d62728", "-",
      [2003.7, 2302.3, 2469.8, 2554.4, 2536.1, 2542.6],
      [64.8, 72.5, 69.7, 73.7, 71.7, 68.1, 71.9]),
+    ("DFlash2 (4)\npinned", "#aa4465", "--",
+     [2287.5, 2469.4, 2700.4, 2783.7, 2752.5, 2749.6],
+     [81.9, 86.0, 81.7, 76.9, 72.1, 70.7, 64.2]),
 ]
 
 fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(9, 9), sharex=True)
@@ -73,7 +77,7 @@ ax2.text(0.5, 0.04, "96k/128k medians rest on 2 runs each", transform=ax2.transA
          ha="center", fontsize=8, style="italic")
 
 fig.suptitle("Qwen4-35B-A3B — EXL3 3.65 bpw, exllamav3 chunk & speculation bake-off\n"
-             "Radeon 9070 XT, 2026-12-06/07 (DFlash2 = repo default drafter)", fontsize=11)
+             "Radeon 9070 XT, 2026-12-06/07 (DFlash2 = repo default drafter; pinned = winner)", fontsize=11)
 fig.tight_layout()
 fig.savefig(os.path.join(HERE, "qwen4-35b-a3b-3.65bpw.png"), dpi=200)
 print("saved qwen4-35b-a3b-3.65bpw.png")

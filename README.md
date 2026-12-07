@@ -89,7 +89,7 @@ bpw / UD Q4_K_XL GGUF); QFn Coder is IQ1_M, included for reference.
 | Ornith 1.5 35B-A3B | EXL3 4.0 bpw, no-spec / exllamav3 (tweaked)† | **1 925 tok/s** | **55.7 tok/s** |
 | Qwen3.6-35B-A3B | EXL3 4.0 bpw, MTP (2), chunk 5120 / exllamav3 (tweaked) | **2 009 tok/s** | **82.8 tok/s** |
 | Qwen3.6-35B-A3B (6.00 bpw best combo)†† | EXL3 6.0 bpw, MTP (2), chunk 6144 / exllamav3 (tweaked) | 1 837 tok/s | 65.1 tok/s |
-| Qwen4-35B-A3B | EXL3 3.65 bpw, DFlash2 (4), chunk 5120 / exllamav3††† | **2 543 tok/s** | **71.9 tok/s** |
+| Qwen4-35B-A3B | EXL3 3.65 bpw, DFlash2 (4), chunk 5120, pinned / exllamav3††† | **2 750 tok/s** | **64.2 tok/s** |
 | Qwen3.8-Flash-Next Coder | IQ1_M / Polystrata nov-7 `--spec 2` | 1 572 tok/s | 44.0 tok/s |
 | KAT-Coder V2.5 Dev (MTP) | EXL3 5.0 bpw (hq), MTP (2), chunk 5120 / exllamav3 (tweaked)‡ | **1 203 tok/s** | **53.6 tok/s** |
 | Nemotron 3.5 Lightning 30B-A3B | EXL3 3.25 bpw, Q8 cache, no-spec / exllamav3§ | **2 973 tok/s** | **78.8 tok/s** |
@@ -134,11 +134,12 @@ above is the 15:12Z run with max_context 153 600 (see
 winner (totals ≈ 1 793 / 1 903 vs 2 092) — 6.00 bpw mainly loses decode; see
 the 6.00 bpw section of [QWEN3.6-35B-A3B.md](QWEN3.6-35B-A3B.md).
 
-††† Qwen4 row: chunk-5120 + DFlash2 (4 draft tokens), 2026-12-06 20:31Z; DFlash2
-(3) and (2) are within 0.2–0.6% on the 128k total (2 611 / 2 609 vs 2 615), so
-call it a three-way tie at the top. 96k/128k decode medians rest on 2 runs
-each; VRAM not recorded in the tag. See
-[QWEN4-35B-A3B.md](QWEN4-35B-A3B.md).
+††† Qwen4 row: chunk-5120 + DFlash2 (4 draft tokens) + pinned experts,
+2026-12-07 12:39Z — 128k total 2 750 + 64.2 ≈ 2 814. Unpinned DFlash2 (4)
+(2 543 + 71.9 ≈ 2 614) decodes better at 128k (71.9 vs 64.2) but loses ~200
+totals on prefill; DFlash2 (3) and (2) are within 0.2–0.6% of unpinned DFlash2
+(4). 96k/128k decode medians rest on 2 runs each; VRAM not recorded in the
+tag. See [QWEN4-35B-A3B.md](QWEN4-35B-A3B.md).
 
 The Qwen4 sweep (2026-12-06/07) also settles chunk size and drafter choice for
 that model: chunk 4096→5120 nearly doubles prefill at 128k (1 307 → 2 406 →
@@ -179,12 +180,12 @@ stale runs annotated there.
 
 See [QWEN3.6-35B-A3B.md](QWEN3.6-35B-A3B.md) for the full annotated list.
 
-### `results/qwen4/` — Qwen4-35B-A3B (8 files)
+### `results/qwen4/` — Qwen4-35B-A3B (9 files)
 
-- 8 × `2026120{6,7}T…Z-qwen4-35b-a3b-exl3-3-65bpw.json` (EXL3 3.65 bpw,
-  full range 4k→128k: defaults, chunk 4096, chunk 5120 no-spec, then chunk
-  5120 with DFlash2 4/3/2 and MTP 3/2 — see
-  [QWEN4-35B-A3B.md](QWEN4-35B-A3B.md) for tags and findings)
+- 9 × `2026120{6,7}T…Z-qwen4-35b-a3b-exl3-3-65bpw.json` (EXL3 3.65 bpw,
+  full range 4k→128k: defaults, chunk 4096, chunk 5120 no-spec, chunk
+  5120 with DFlash2 4/3/2 and MTP 3/2, plus the pinned-experts winner —
+  see [QWEN4-35B-A3B.md](QWEN4-35B-A3B.md) for tags and findings)
 
 ### `results/qwen-flash-next/` — Qwen3.8-Flash-Next (1 file)
 
