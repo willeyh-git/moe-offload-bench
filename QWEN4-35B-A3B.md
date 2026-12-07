@@ -1,0 +1,127 @@
+# Qwen4-35B-A3B — EXL3 3.65 bpw
+
+Qwen4-35B-A3B (`Qwen4-35B-A3B-EXL3-3.65bpw`), EXL3 3.65 bpw, served with
+TabbyApi / exllamav3 on the same RDNA4 platform (Radeon 9070 XT) as the
+[Qwen3.6-35B](QWEN3.6-35B-A3B.md), [Ornith](ORNITH1.5-35B-A3B.md) and
+[KAT-Coder](KAT-Coder.md) benchmarks. Eight runs across 2026-12-06/07, all
+full range 4k→128k, sweeping chunk size first and then the drafter / draft
+count. The VRAM footprint is not recorded in the run tags.
+
+Per the repo convention, tags with `draft_num_tokens` but no `draft MTP`
+string use the repo-default **DFlash2** drafter; tags with `draft MTP` use
+internal **MTP** speculation. Tags without a drafter string ran with no
+speculation.
+
+## Runs
+
+| Run | Timestamp | Tag (adjusted terminology) |
+| --- | --- | --- |
+| 1 | 2026-12-06 18:45Z | repo defaults — no chunk tweak, no spec |
+| 2 | 2026-12-06 19:08Z | chunk 4096, no spec |
+| 3 | 2026-12-06 20:16Z | chunk 5120, no spec |
+| 4 | 2026-12-06 20:31Z | chunk 5120, DFlash2 (4 draft tokens) |
+| 5 | 2026-12-06 20:43Z | chunk 5120, DFlash2 (3 draft tokens) |
+| 6 | 2026-12-07 07:31Z | chunk 5120, MTP (3 draft tokens) |
+| 7 | 2026-12-07 07:45Z | chunk 5120, MTP (2 draft tokens) |
+| 8 | 2026-12-07 07:57Z | chunk 5120, DFlash2 (2 draft tokens) |
+
+The benchmark's "126k" target is the usual 128k-full pool run (same
+convention as the other model pages).
+
+## Results — Prefill TPS (median TTFT, s)
+
+| Run | 4k | 16k | 32k | 64k | 96k (n=2) | 128k (n=2) |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 defaults | 1 160.9 (3.58) | 1 261.6 (12.92) | 1 293.8 (25.28) | 1 307.1 (50.03) | 1 309.7 (75.23) | 1 307.2 (98.68) |
+| 2 chunk 4096 | 1 979.9 (2.10) | 2 289.5 (7.12) | 2 392.2 (13.67) | 2 418.2 (27.04) | 2 422.6 (40.67) | 2 406.4 (53.61) |
+| 3 chunk 5120 | 1 988.2 (2.09) | 2 295.0 (7.10) | 2 464.3 (13.27) | 2 545.4 (25.69) | 2 529.7 (38.95) | 2 535.1 (50.89) |
+| 4 DFlash2 (4) | 2 003.7 (2.07) | 2 302.3 (7.08) | 2 469.8 (13.24) | 2 554.4 (25.60) | 2 536.1 (38.85) | 2 542.6 (50.74) |
+| 5 DFlash2 (3) | 2 017.0 (2.06) | 2 311.7 (7.05) | 2 477.6 (13.20) | 2 554.7 (25.60) | 2 537.4 (38.83) | 2 540.1 (50.79) |
+| 6 MTP (3) | 1 968.8 (2.11) | 2 221.2 (7.34) | 2 384.8 (13.72) | 2 457.3 (26.61) | 2 439.2 (40.39) | 2 441.8 (52.83) |
+| 7 MTP (2) | 1 984.5 (2.09) | 2 243.3 (7.27) | 2 398.4 (13.64) | 2 464.7 (26.53) | 2 448.1 (40.25) | 2 452.5 (52.60) |
+| 8 DFlash2 (2) | 2 032.1 (2.04) | 2 312.8 (7.05) | 2 476.5 (13.21) | 2 555.1 (25.59) | 2 539.1 (38.81) | 2 542.3 (50.74) |
+
+## Results — Decode TPS (tolerance ±5, window median)
+
+| Run | Short | 4k | 16k | 32k | 64k | 96k (n=2) | 128k (n=2) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 defaults | 48.73 (42.52–57.62) | 53.79 (51.59–57.30) | 51.92 (49.90–56.31) | 54.80 (41.77–55.08) | 54.79 (47.05–56.82) | 48.41 (48.29–48.53) | 47.46 (45.83–49.08) |
+| 2 chunk 4096 | 60.77 (55.73–66.34) | 55.84 (52.23–64.69) | 54.38 (48.88–67.04) | 58.59 (51.56–71.45) | 58.46 (55.18–64.85) | 65.31 (63.93–66.68) | 59.46 (52.93–65.99) |
+| 3 chunk 5120 | 56.65 (46.25–62.41) | 54.58 (52.74–67.64) | 59.13 (51.80–65.72) | 58.99 (49.82–63.81) | 65.29 (58.14–68.52) | 52.13 (49.69–54.58) | 64.10 (63.43–64.78) |
+| 4 DFlash2 (4) | 64.81 (63.02–69.99) | 72.47 (62.57–77.49) | 69.71 (66.35–72.06) | 73.66 (69.48–76.58) | 71.70 (64.98–75.18) | 68.08 (65.01–71.14) | **71.85 (71.82–71.88)** |
+| 5 DFlash2 (3) | 64.49 (61.54–72.07) | 69.15 (61.00–75.95) | 70.54 (67.22–72.59) | 69.14 (62.72–75.80) | 72.91 (65.70–75.80) | 70.07 (65.70–74.44) | 70.72 (69.03–72.41) |
+| 6 MTP (3) | 59.19 (57.33–61.31) | 60.54 (58.81–65.24) | 64.05 (58.71–64.73) | 62.25 (60.40–64.26) | 62.92 (57.22–64.95) | 61.02 (59.67–62.38) | 61.37 (59.55–63.18) |
+| 7 MTP (2) | 68.16 (62.00–70.73) | 66.25 (63.75–70.96) | 69.19 (66.33–74.91) | 69.39 (68.33–71.81) | 69.09 (66.71–70.79) | 68.31 (67.18–69.44) | 63.19 (62.51–63.86) |
+| 8 DFlash2 (2) | 63.72 (61.10–66.76) | 65.73 (64.30–69.71) | 64.71 (62.47–67.82) | 65.17 (63.39–66.70) | 66.57 (63.81–70.20) | 66.95 (64.71–69.20) | 66.78 (64.72–68.83) |
+
+No early stops anywhere. 96k/128k medians rest on 2 runs each.
+
+## Findings
+
+### Chunk size is the dominant lever on Qwen4
+
+| Metric (128k) | Run 1 defaults | Run 3 chunk 5120 | Δ |
+| --- | --- | ---: | ---: |
+| Prefill TPS | 1 307.2 | 2 535.1 | **+94%** |
+| TTFT | 98.68 s | 50.89 s | −48% |
+| Decode TPS | 47.46 | 64.10 | +35% |
+
+The repo defaults (untuned chunk) leave a whole lot on the table: bumping the
+chunk to 4096 roughly doubles prefill throughput (1 307 → 2 406 @128k), and
+5120 adds another couple of percent on top (2 535) with the best 128k TTFT
+(50.9 s). Decode improves ~16–35% from chunk tuning alone — the
+no-drafter runs stay noisy (±10 tok/s spreads), so treat those deltas as
+directional.
+
+### Drafter choice: DFlash2 beats MTP at every draft count
+
+| Drafts | DFlash2 @128k | MTP @128k | DFlash2 short | MTP short |
+| --- | ---: | ---: | ---: | ---: |
+| 4 | 71.85 | — | 64.81 | — |
+| 3 | 70.72 | 61.37 | 64.49 | 59.19 |
+| 2 | 66.78 | 63.19 | 63.72 | 68.16 |
+
+DFlash2 (4) and (3) are the outright best long-context configs at every
+bucket from 16k up; MTP trails by 9–15% at 128k and also costs ~4% prefill
+(2 452 vs 2 542). At 2 drafts MTP wins short-context (68.16 — best short
+decode of all runs) but still loses @128k (63.19 vs 66.78). Fewer DFlash2
+draft tokens hurt at long context (71.85 → 70.72 → 66.78), but the 4-draft
+gain over 3 is within noise (71.85 vs 70.72, n=2).
+
+### Winner
+
+**Run 4 — chunk 5120 + DFlash2 (4 draft tokens): 128k prefill 2 542.6,
+decode 71.85 → total 2 614.5.** Run 5 (DFlash2 3, total 2 610.8) is a
+statistical tie; Run 8 (DFlash2 2, 2 609.1) essentially too. The meaningful
+result is the tier ordering: defaults (<1 400) < chunk tune, no spec
+(~2 600) < chunk 5120 + DFlash2/MTP (2 500–2 615), with DFlash2 the top
+drafter. Up against the Qwen3.6-35B-A3B Q4-class winner (2 092 at 128k),
+Qwen4 — at 3.65 bpw, just under the 4.0 bpw quant — lands higher on the
+total (2 615 vs 2 092) thanks to its flat, chunk-sweetened prefill, but its
+decode (71.9 vs 82.8) never catches the 4.0 bpw run.
+
+## Graph
+
+![Qwen4-35B-A3B EXL3 3.65 bpw — chunk & speculation bake-off](plots/qwen4-35b-a3b-3.65bpw.png)
+
+Generated by [plots/qwen4_35b.py](plots/qwen4_35b.py).
+
+## Caveats
+
+- 96k/128k decode medians rest on 2 runs each.
+- No-spec runs (1–3) have ±10 tok/s decode spreads — single-run medians at a
+  given context are shaky; the prefill story (chunk tuning) is unambiguous.
+- VRAM wasn't recorded in the tags.
+- Run tags for runs 1–2 don't mention a drafter at all; treated as
+  no-speculation per the convention.
+
+## Raw results
+
+- [results/qwen4/20261206T184542Z-qwen4-35b-a3b-exl3-3-65bpw.json](results/qwen4/20261206T184542Z-qwen4-35b-a3b-exl3-3-65bpw.json) — Run 1, defaults
+- [results/qwen4/20261206T190850Z-qwen4-35b-a3b-exl3-3-65bpw.json](results/qwen4/20261206T190850Z-qwen4-35b-a3b-exl3-3-65bpw.json) — Run 2, chunk 4096
+- [results/qwen4/20261206T201657Z-qwen4-35b-a3b-exl3-3-65bpw.json](results/qwen4/20261206T201657Z-qwen4-35b-a3b-exl3-3-65bpw.json) — Run 3, chunk 5120
+- [results/qwen4/20261206T203139Z-qwen4-35b-a3b-exl3-3-65bpw.json](results/qwen4/20261206T203139Z-qwen4-35b-a3b-exl3-3-65bpw.json) — Run 4, DFlash2 (4)
+- [results/qwen4/20261206T204316Z-qwen4-35b-a3b-exl3-3-65bpw.json](results/qwen4/20261206T204316Z-qwen4-35b-a3b-exl3-3-65bpw.json) — Run 5, DFlash2 (3)
+- [results/qwen4/20261207T073100Z-qwen4-35b-a3b-exl3-3-65bpw.json](results/qwen4/20261207T073100Z-qwen4-35b-a3b-exl3-3-65bpw.json) — Run 6, MTP (3)
+- [results/qwen4/20261207T074516Z-qwen4-35b-a3b-exl3-3-65bpw.json](results/qwen4/20261207T074516Z-qwen4-35b-a3b-exl3-3-65bpw.json) — Run 7, MTP (2)
+- [results/qwen4/20261207T075738Z-qwen4-35b-a3b-exl3-3-65bpw.json](results/qwen4/20261207T075738Z-qwen4-35b-a3b-exl3-3-65bpw.json) — Run 8, DFlash2 (2)
