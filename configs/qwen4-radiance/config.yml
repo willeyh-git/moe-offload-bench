@@ -1,0 +1,80 @@
+# Qwen4-35B-A3B on radiance — IQR-V4 (iq3r) trunk + bundled DFlash2 drafter.
+#
+# Sanitized copy of the run config used for the 2026-12-07 radiance runs
+# (runs 11-12 in QWEN4-35B-A3B.md). The original lives in the radiance repo's
+# config/ directory; this copy drops personal paths and workflow notes.
+#
+# Layout assumption: run.sh cd's into the radiance repo root before starting,
+# so the relative `model:` path below resolves from there. Adjust it (or the
+# repo location via $RADIANCE_REPO) if your models/ directory lives elsewhere.
+
+server:
+  host: 0.0.0.0
+  port: 5001
+  log: info
+  http-threads: 12
+  keep-alive-timeout: 120
+  max-body-mib: 512
+  live: true
+
+cards: [0]
+
+memory:
+  gpu-headroom-mib: 128
+  queue-reserve: 2
+  host-mib: 24576 # pin cap; pool + prefix + checkpoints + host arenas stay under this
+  host-headroom-mib: 4096 # headroom left for the OS
+
+scheduler:
+  warm-up: true
+  load-timeout: 600s
+  drain-timeout: 30s
+  max-in-flight: 8
+
+models:
+  qwen4-35b-a3b:
+    # IQR-V4 (iq3r) container with the DFlash2 drafter bundled at conversion
+    # (38 GiB; the PLE n-gram table dominates). Relative to the radiance repo
+    # root, which run.sh cd's into.
+    model: ../../models/Qwen4-35b-a3b-rad/qwen4-35b-a3b-iq3r-v4-df2.rad
+    tp: 1
+    pin: true
+    priority: 10
+    max-num-seqs: 8
+    max-queued-requests: 64
+    max-model-len: 153600 # 150K; KV 8x150K i4r fits the card when experts stay in RAM
+    max-num-batched-tokens: 4096
+    kv-cache-dtype: i4r
+    sched-policy: latency
+    placement: expert_tiered
+    embedding-placement: ram
+    #vision-tower-placement: ram
+    mm-max-patches: 0
+    ngram-placement: disk # gathers ngram rows from the .rad on NVMe instead of pinning the table in host RAM
+    copyless-residents: true
+    checkpoint-slots: 16 # small counts favored; frees pool commit headroom
+    checkpoint-dtype: bf16
+    checkpoint-interval: 2048
+    state-cache-dtype: f32
+    host-pool-mib: 16384 # 16 GiB pinned host pool for the experts the VRAM slab can't hold
+    weights-disk-tier: true # experts bigger than VRAM+pool: stream cold ones from the .rad on NVMe
+    prefix-cache-mib: 1024
+    prefix-cache-ttl: 300 # 0 = never
+    flex:
+      experts:
+        min-mib: 4096
+    num-speculative-tokens: 3
+    draft-window: adaptive
+    draft-depth0: on
+    draft-hybrid: on
+    temp: 0.1
+    top-p: 1.0
+    top-k: 0
+    min-p: 0.01
+    presence-penalty: 0.0
+    repetition-penalty: 1.0
+    reasoning-effort: high
+    reasoning-effort-map: xhigh=xhigh,high=high,low=low
+    thinking-token-budget: 8192
+    default-max-tokens: auto
+    max-tokens-cap: 153600 # match max-model-len

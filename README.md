@@ -34,6 +34,11 @@ Decisions already made along the way:
   (`--moe-cache-mib`) gives small gains (decode holds to ~16k before falling
   off), and the CPU-decode share flag (`--moe-cache-cpu-share`) did not
   improve decode noticeably — numbers in [moe-cache.md](moe-cache.md).
+- **The radiance engine jumps Qwen4 to the top of the board** — serving the
+  same Qwen4-35B-A3B on radiance (IQR-V4 iq3r + DFlash2, expert_tiered)
+  beats the best exllamav3 combo by over 3× on prefill (9 041 vs 2 819 tok/s
+  @128k) and ~2.6× on decode (204.0 vs 79.5), at 15.6 GB VRAM + 22.2 GB
+  system RAM. See [QWEN4-35B-A3B.md](QWEN4-35B-A3B.md).
 
 ## System
 
@@ -56,7 +61,8 @@ Per-model results live in their own files:
   single run — see [QWEN3.8-FLASH_NEXT.md](QWEN3.8-FLASH_NEXT.md).
 - **Qwen3.6-35B-A3B** EXL3 quants and GGUF runs — see
   [QWEN3.6-35B-A3B.md](QWEN3.6-35B-A3B.md).
-- **Qwen4-35B-A3B** EXL3 3.65 bpw chunk & drafter bake-off — see
+- **Qwen4-35B-A3B** EXL3 3.65 bpw chunk & drafter bake-off plus the
+  radiance-engine runs (IQR-V4 iq3r + DFlash2) — see
   [QWEN4-35B-A3B.md](QWEN4-35B-A3B.md).
 
 ### Bench protocol
@@ -89,7 +95,7 @@ bpw / UD Q4_K_XL GGUF); QFn Coder is IQ1_M, included for reference.
 | Ornith 1.5 35B-A3B | EXL3 4.0 bpw, no-spec / exllamav3 (tweaked)† | **1 925 tok/s** | **55.7 tok/s** |
 | Qwen3.6-35B-A3B | EXL3 4.0 bpw, MTP (2), chunk 5120 / exllamav3 (tweaked) | **2 009 tok/s** | **82.8 tok/s** |
 | Qwen3.6-35B-A3B (6.00 bpw best combo)†† | EXL3 6.0 bpw, MTP (2), chunk 6144 / exllamav3 (tweaked) | 1 837 tok/s | 65.1 tok/s |
-| Qwen4-35B-A3B | EXL3 3.65 bpw, DFlash2 (4), chunk 5120, pinned / exllamav3††† | **2 819 tok/s** | **79.5 tok/s** |
+| Qwen4-35B-A3B | IQR-V4 (iq3r) + DFlash2 / radiance††† | **9 041 tok/s** | **204.0 tok/s** |
 | Qwen3.8-Flash-Next Coder | IQ1_M / Polystrata nov-7 `--spec 2` | 1 572 tok/s | 44.0 tok/s |
 | KAT-Coder V2.5 Dev (MTP) | EXL3 5.0 bpw (hq), MTP (2), chunk 5120 / exllamav3 (tweaked)‡ | **1 203 tok/s** | **53.6 tok/s** |
 | Nemotron 3.5 Lightning 30B-A3B | EXL3 3.25 bpw, Q8 cache, no-spec / exllamav3§ | **2 973 tok/s** | **78.8 tok/s** |
@@ -134,14 +140,13 @@ above is the 15:12Z run with max_context 153 600 (see
 winner (totals ≈ 1 793 / 1 903 vs 2 092) — 6.00 bpw mainly loses decode; see
 the 6.00 bpw section of [QWEN3.6-35B-A3B.md](QWEN3.6-35B-A3B.md).
 
-††† Qwen4 row: chunk-5120 + DFlash2 (4 draft tokens) + pinned experts,
-112 experts offloaded, 180K max context (the smaller-context setting) —
-2026-12-07 13:12Z, 128k total 2 819 + 79.5 ≈ 2 899. It wins every bucket:
-decode +10.7% and prefill +10.9% over the unpinned DFlash2 (4) run (2 543 /
-71.9), so no prefill-vs-decode trade. The prior-day pin on full context
-(2 750 / 64.2) sacrificed 128k decode. 96k/128k decode medians rest on 2
-runs each; VRAM not recorded in the tag. See
-[QWEN4-35B-A3B.md](QWEN4-35B-A3B.md).
+††† Qwen4 row: radiance engine, IQR-V4 (iq3r) trunk + bundled DFlash2
+ Drafter, expert_tiered placement — 2026-12-07 18:28Z, 128k total
+ 9 041 + 204.0 ≈ 9 245. Over 3× the prefill and ~2.6× the decode of the
+ prior EXL3 3.65 bpw winner (2 819 / 79.5, total 2 899); run 12 (18:45Z)
+ reproduces it within ~2%. 96k/128k decode medians rest on 2 runs each;
+ 15.6 GB VRAM + 22.2 GB system RAM at full load. See
+ [QWEN4-35B-A3B.md](QWEN4-35B-A3B.md).
 
 The Qwen4 sweep (2026-12-06/07) also settles chunk size and drafter choice for
 that model: chunk 4096→5120 nearly doubles prefill at 128k (1 307 → 2 406 →
@@ -182,13 +187,17 @@ stale runs annotated there.
 
 See [QWEN3.6-35B-A3B.md](QWEN3.6-35B-A3B.md) for the full annotated list.
 
-### `results/qwen4/` — Qwen4-35B-A3B (10 files)
+### `results/qwen4/` — Qwen4-35B-A3B (12 files)
 
 - 10 × `2026120{6,7}T…Z-qwen4-35b-a3b-exl3-3-65bpw.json` (EXL3 3.65 bpw,
   full range 4k→128k: defaults, chunk 4096, chunk 5120 no-spec, chunk
   5120 with DFlash2 4/3/2 and MTP 3/2, pinned-experts runs (12:39Z) and
-  the winner — pinned + 112 offload + 180K max context (13:12Z) — see
-  [QWEN4-35B-A3B.md](QWEN4-35B-A3B.md) for tags and findings)
+  the EXL3 winner — pinned + 112 offload + 180K max context (13:12Z))
+- 2 × `20261207T18…Z-qwen4-35b-a3b.json` (radiance engine, IQR-V4 iq3r +
+  DFlash2, expert_tiered — run 11 at 18:28Z and its verification pass at
+  18:45Z; the current Qwen4 winner)
+
+See [QWEN4-35B-A3B.md](QWEN4-35B-A3B.md) for tags and findings.
 
 ### `results/qwen-flash-next/` — Qwen3.8-Flash-Next (1 file)
 

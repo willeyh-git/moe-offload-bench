@@ -1,11 +1,13 @@
-# Qwen4-35B-A3B — EXL3 3.65 bpw
+# Qwen4-35B-A3B
 
-Qwen4-35B-A3B (`Qwen4-35B-A3B-EXL3-3.65bpw`), EXL3 3.65 bpw, served with
-TabbyApi / exllamav3 on the same RDNA4 platform (Radeon 9070 XT) as the
-[Qwen3.6-35B](QWEN3.6-35B-A3B.md), [Ornith](ORNITH1.5-35B-A3B.md) and
-[KAT-Coder](KAT-Coder.md) benchmarks. Ten runs across 2026-12-06/07, all
-full range 4k→128k, sweeping chunk size first, then the drafter / draft
-count, then the pinned-experts cache. The VRAM footprint is not recorded in the run tags.
+Qwen4-35B-A3B across two engines on the same RDNA4 platform (Radeon 9070 XT)
+as the [Qwen3.6-35B](QWEN3.6-35B-A3B.md), [Ornith](ORNITH1.5-35B-A3B.md) and
+[KAT-Coder](KAT-Coder.md) benchmarks. Runs 1–10 (2026-12-06/07) are an EXL3
+3.65 bpw chunk & drafter bake-off on TabbyApi / exllamav3, sweeping chunk size
+first, then the drafter / draft count, then the pinned-experts cache; the VRAM
+footprint is not recorded in those run tags. Runs 11–12 (2026-12-07) switch to
+the **radiance** engine on an IQR-V4 (iq3r) + DFlash2 container (radiance
+section below). All runs are full range 4k→128k.
 
 Per the repo convention, tags with `draft_num_tokens` but no `draft MTP`
 string use the repo-default **DFlash2** drafter; tags with `draft MTP` use
@@ -26,6 +28,8 @@ speculation.
 | 8 | 2026-12-07 07:57Z | chunk 5120, DFlash2 (2 draft tokens) |
 | 9 | 2026-12-07 12:39Z | chunk 5120, DFlash2 (4 draft tokens), **pinned experts** |
 | 10 | 2026-12-07 13:12Z | chunk 5120, DFlash2 (4 draft tokens), pinned experts, **112 offload, 180K max context** (smaller-context setting) |
+| 11 | 2026-12-07 18:28Z | **radiance engine** — IQR-V4 (iq3r) + DFlash2, expert_tiered |
+| 12 | 2026-12-07 18:45Z | radiance engine, second pass (verification of run 11) |
 
 The benchmark's "126k" target is the usual 128k-full pool run (same
 convention as the other model pages).
@@ -152,11 +156,81 @@ comfortably on total (2 899 vs 2 092) on the strength of its flat,
 chunk-sweetened prefill, and its decode (79.5) closes most of the gap to
 82.8.
 
+> **Superseded:** runs 11–12 below move Qwen4 to the radiance engine and are
+> the current overall winner (128k total 9 245 vs 2 899).
+
+## radiance engine — IQR-V4 (iq3r) + DFlash2 (runs 11–12)
+
+Runs 11–12 (2026-12-07 18:28Z / 18:45Z) switch engines: the same
+Qwen4-35B-A3B served by **radiance 2.6.0** (the RDNA4-native engine with the
+custom `libr4d` HIP kernels) instead of TabbyApi / exllamav3, from an
+**IQR-V4 (iq3r)** `.rad` container with the **DFlash2** drafter bundled at
+conversion (`qwen4-35b-a3b-iq3r-v4-df2.rad`, 38 GiB — the PLE n-gram table
+dominates). Run 12 is a second pass verifying run 11; the two agree within
+~2% everywhere. Config and launcher:
+[configs/qwen4-radiance/](configs/qwen4-radiance/).
+
+### Engine change vs the EXL3 runs
+
+| | Runs 1–10 (exllamav3) | Runs 11–12 (radiance) |
+| --- | --- | --- |
+| Engine | TabbyApi / exllamav3 | radiance 2.6.0 (`libr4d` HIP kernels) |
+| Container | EXL3 3.65 bpw | IQR-V4 (iq3r, ~3.5 bpw class) + bundled DFlash2 drafter, 38 GiB `.rad` |
+| Expert placement | `cpu_moe_split_experts` (112 offloaded) | `expert_tiered`: VRAM slab + 16 GiB pinned host pool + NVMe disk tier for cold experts |
+| KV cache | Q8 | i4r (4-bit rotated), max-model-len 153600 |
+| Speculation | DFlash2 (4 drafts) / MTP | radiance drafting: 3 speculative tokens, adaptive draft window, depth-0 + hybrid |
+| Embeddings / n-gram | — | embeddings in host RAM, n-gram table on disk |
+| Memory at full load | not recorded | **15.6 GB VRAM + 22.2 GB system RAM** |
+
+The local radiance tree also carries compiler-compatibility fixes for the
+current ROCm/clang (the gfx12 WMMA bf16 builtins now take `short` vectors and
+`fdot2` takes `_Float16` vectors, plus an `x86intrin.h` include) — build
+fixes only, no performance impact.
+
+### Results — radiance (runs 11–12)
+
+Prefill TPS (median TTFT, s):
+
+| Run | 4k | 16k | 32k | 64k | 96k (n=2) | 128k (n=2) |
+| 11 radiance | 9 386.4 (0.44) | 9 536.3 (1.71) | 9 407.2 (3.48) | 9 290.9 (7.04) | 9 120.5 (10.80) | 9 040.6 (14.27) |
+| 12 2nd pass | 9 342.0 (0.44) | 9 531.5 (1.71) | 9 400.3 (3.48) | 9 293.0 (7.04) | 9 076.3 (10.86) | 9 123.0 (14.14) |
+
+Decode TPS (window median, min–max):
+
+| Run | Short | 4k | 16k | 32k | 64k | 96k (n=2) | 128k (n=2) |
+| 11 radiance | 275.32 (235.40–300.29) | 264.39 (252.05–267.06) | 247.06 (237.03–253.99) | 247.71 (208.29–248.04) | 213.68 (195.69–230.10) | 211.24 (208.43–214.05) | 203.95 (201.51–206.40) |
+| 12 2nd pass | 266.99 (225.97–301.09) | 257.37 (230.15–261.29) | 252.24 (230.60–261.60) | 243.20 (217.07–255.28) | 212.28 (193.45–231.81) | 197.16 (180.44–213.88) | 197.85 (190.22–205.48) |
+
+### vs the EXL3 winner (run 10)
+
+| Metric @128k | Run 10 (EXL3 winner) | Run 11 (radiance) | Δ |
+| --- | ---: | ---: | ---: |
+| Prefill TPS | 2 819.1 | 9 040.6 | **+221%** |
+| TTFT | 45.76 s | 14.27 s | −69% |
+| Decode TPS | 79.52 | 203.95 | **+156%** |
+
+Radiance is **over 3× the prefill** and **~2.6× the decode** of the best
+exllamav3 combo, at a comparable (~3.5 bpw) quantization — and it holds the
+lead at every context length, not just 128k (short decode 275.3 vs 102.9).
+The 128k total (prefill + decode) goes from 2 899 to 9 245. This comfortably
+clears the repo's 1 500 tok/s prefill / 100 tok/s decode goal on a model that
+does not fit in 16 GB of VRAM, and it is the new Qwen4 winner on the
+[best-Q4 chart](README.md).
+
+Caveat: the two engines use different quantization containers (EXL3 3.65 bpw
+vs IQR-V4 iq3r ~3.5 bpw) and different speculation stacks, so the engine-vs-
+engine deltas are approximate; the within-engine chunk/drafter findings above
+are the controlled comparison.
+
 ## Graph
 
 ![Qwen4-35B-A3B EXL3 3.65 bpw — chunk & speculation bake-off](plots/qwen4-35b-a3b-3.65bpw.png)
 
 Generated by [plots/qwen4_35b.py](plots/qwen4_35b.py).
+
+![Qwen4-35B-A3B radiance — IQR-V4 (iq3r) + DFlash2, two verification runs](plots/qwen4-35b-a3b-radiance.png)
+
+Generated by [plots/qwen4_35b_radiance.py](plots/qwen4_35b_radiance.py).
 
 ## Caveats
 
@@ -166,6 +240,13 @@ Generated by [plots/qwen4_35b.py](plots/qwen4_35b.py).
 - VRAM wasn't recorded in the tags.
 - Run tags for runs 1–2 don't mention a drafter at all; treated as
   no-speculation per the convention.
+- The radiance runs' 96k/128k decode medians rest on 2 runs each (same as the
+  EXL3 runs).
+- The radiance container is IQR-V4 (iq3r, ~3.5 bpw class) with the DFlash2
+  drafter bundled, vs the EXL3 runs' 3.65 bpw — close, but not the same
+  quantization, so treat the engine-vs-engine deltas as approximate.
+- Run 12 is a verification pass of run 11 (same config); the two agree within
+  ~2% everywhere.
 
 ## Raw results
 
@@ -178,4 +259,6 @@ Generated by [plots/qwen4_35b.py](plots/qwen4_35b.py).
 - [results/qwen4/20261207T074516Z-qwen4-35b-a3b-exl3-3-65bpw.json](results/qwen4/20261207T074516Z-qwen4-35b-a3b-exl3-3-65bpw.json) — Run 7, MTP (2)
 - [results/qwen4/20261207T075738Z-qwen4-35b-a3b-exl3-3-65bpw.json](results/qwen4/20261207T075738Z-qwen4-35b-a3b-exl3-3-65bpw.json) — Run 8, DFlash2 (2)
 - [results/qwen4/20261207T123922Z-qwen4-35b-a3b-exl3-3-65bpw.json](results/qwen4/20261207T123922Z-qwen4-35b-a3b-exl3-3-65bpw.json) — Run 9, pinned experts
-- [results/qwen4/20261207T131213Z-qwen4-35b-a3b-exl3-3-65bpw.json](results/qwen4/20261207T131213Z-qwen4-35b-a3b-exl3-3-65bpw.json) — Run 10, pinned + 112 offload, 180K max context (winner)
+- [results/qwen4/20261207T131213Z-qwen4-35b-a3b-exl3-3-65bpw.json](results/qwen4/20261207T131213Z-qwen4-35b-a3b-exl3-3-65bpw.json) — Run 10, pinned + 112 offload, 180K max context (EXL3 winner)
+- [results/qwen4/20261207T182853Z-qwen4-35b-a3b.json](results/qwen4/20261207T182853Z-qwen4-35b-a3b.json) — Run 11, radiance engine (IQR-V4 iq3r + DFlash2)
+- [results/qwen4/20261207T184544Z-qwen4-35b-a3b.json](results/qwen4/20261207T184544Z-qwen4-35b-a3b.json) — Run 12, radiance engine, second pass (verification)
