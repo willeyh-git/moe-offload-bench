@@ -89,6 +89,17 @@ RUNS = [
         "decode": [85.6, 87.0, 80.0, 75.8, 71.5, 71.2, 65.7],
     },
     {
+        # Qwen4 winner: EXL3 3.65 bpw, chunk 5120, DFlash2 (4 drafts),
+        # pinned experts, 112 offload, 180K max context (13:12Z). Wins every
+        # bucket — 128k total 2 819 + 79.5 = 2 899; decode +10.7% and
+        # prefill +10.9% over the unpinned DFlash2 (4) run. See
+        # QWEN4-35B-A3B.md.
+        "label": "Qwen4-35B-A3B — EXL3 3.65bpw, DFlash2 4, pinned, 112 off (13:12Z)",
+        "color": "#008800",
+        "prefill": [2405.7, 2566.3, 2792.7, 2869.9, 2805.2, 2819.1],
+        "decode": [102.9, 98.1, 87.9, 88.0, 81.9, 77.7, 79.5],
+    },
+    {
         # QFN Coder (only run): Polystrata nov-7, --spec 2
         "label": "Qwen3.8-Flash-Next Coder — IQ1_M, Polystrata (--spec 2)",
         "color": "#2ca02c",
