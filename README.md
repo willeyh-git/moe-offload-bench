@@ -189,7 +189,7 @@ stale runs annotated there.
 
 See [QWEN3.6-35B-A3B.md](QWEN3.6-35B-A3B.md) for the full annotated list.
 
-### `results/qwen4/` — Qwen4-35B-A3B (12 files)
+### `results/qwen4/` — Qwen4-35B-A3B (19 files)
 
 - 10 × `2026120{6,7}T…Z-qwen4-35b-a3b-exl3-3-65bpw.json` (EXL3 3.65 bpw,
   full range 4k→128k: defaults, chunk 4096, chunk 5120 no-spec, chunk
@@ -198,6 +198,11 @@ See [QWEN3.6-35B-A3B.md](QWEN3.6-35B-A3B.md) for the full annotated list.
 - 2 × `20261207T18…Z-qwen4-35b-a3b.json` (radiance engine, IQR-V4 iq3r +
   DFlash2, expert_tiered — run 11 at 18:28Z and its verification pass at
   18:45Z; the current Qwen4 winner)
+- 1 × `20261208T081256Z-qwen4-35b-a3b-iq4r.json` (radiance engine, Q4 iq4r
+  container — run 13, ~18–20% slower than iq3r but higher fidelity)
+- 6 × `20261208T0[89]…Z-qwen4-35b-a3b-iq4r.json` (radiance engine, Q4 iq4r,
+  runs 14–19 — KV-cache quant q4/q6/q8 × max context 153600/256K sweep;
+  q4 cache at 153600 is the speed ceiling, matching run 13)
 
 See [QWEN4-35B-A3B.md](QWEN4-35B-A3B.md) for tags and findings.
 
