@@ -83,11 +83,12 @@ Engine config docs: [`LLAMA_CPP_CONF.md`](LLAMA_CPP_CONF.md),
 ## Best ~Q4 engine combo per model at 128k
 
 Same layout as the per-model plots — prefill on top, decode below — with one
-line per model: exactly one run per model, the winning combo (highest total of
-prefill + decode at 128k, among runs that reached 128k). No other engines are
-plotted. Q4-class quants for Ornith (EXL3 4.00 bpw) and Qwen3.6 (EXL3 4.00
-bpw); KAT-Coder is EXL3 5.00 bpw (hq) and Nemotron 3.5 Lightning EXL3 3.25
-bpw; QFn Coder is IQ1_M, included for reference.
+line per model: the winning combo (highest total of prefill + decode at 128k,
+among runs that reached 128k). Qwen4 gets two lines: the radiance winner plus
+its best exllamav3 combo (EXL3 3.65 bpw, DFlash2 4 drafts, pinned experts +
+112 offloaded, 2 819 / 79.5 @128k). Q4-class quants for Ornith (EXL3 4.00
+bpw) and Qwen3.6 (EXL3 4.00 bpw); KAT-Coder is EXL3 5.00 bpw (hq) and Nemotron
+3.5 Lightning EXL3 3.25 bpw; QFn Coder is IQ1_M, included for reference.
 
 ![Best Q4-class combo per model at 128k](plots/best_q4_128k.png)
 

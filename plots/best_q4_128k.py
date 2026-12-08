@@ -51,6 +51,16 @@ RUNS = [
         "decode": [275.3, 264.4, 247.1, 247.7, 213.7, 211.2, 204.0],
     },
     {
+        # Qwen4 on exllamav3: EXL3 3.65 bpw, DFlash2 (4 drafts), pinned
+        # experts + 112 offloaded + 180K max context (2026-12-07 13:12Z).
+        # 128k total 2 819 + 79.5 = 2 899 — the best EXL3 combo, but ~3x
+        # below the radiance winner. See QWEN4-35B-A3B.md.
+        "label": "Qwen4-35B-A3B — EXL3 3.65bpw, DFlash2 (4) pinned, 112 off / 180K",
+        "color": "#17becf",
+        "prefill": [2405.7, 2566.3, 2792.7, 2869.9, 2805.2, 2819.1],
+        "decode": [102.9, 98.1, 87.9, 88.0, 81.9, 77.7, 79.5],
+    },
+    {
         # QFN Coder (only run): Polystrata nov-7, --spec 2
         "label": "Qwen3.8-Flash-Next Coder — IQ1_M, Polystrata (--spec 2)",
         "color": "#2ca02c",
