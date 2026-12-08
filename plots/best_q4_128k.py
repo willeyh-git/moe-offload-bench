@@ -41,54 +41,6 @@ RUNS = [
         "decode": [109.4, 110.0, 103.9, 101.3, 93.2, 89.5, 82.8],
     },
     {
-        # 2026-11-17 re-run of the tweaked baseline with chunk 6144 —
-        # within ~2% of the winner everywhere (128k total 2 079), not a win.
-        "label": "Qwen3.6-35B-A3B — EXL3 4.0bpw, MTP 2, chunk 6144 (11-17)",
-        "color": "#9ecae1",
-        "prefill": [2290.7, 2589.1, 2538.6, 2374.7, 2173.8, 1997.7],
-        "decode": [108.6, 109.7, 106.8, 102.2, 94.0, 88.1, 81.6],
-    },
-    {
-        # Same tweaked baseline at EXL3 5.0 bpw (Q5), chunk 6144 (run tagged
-        # "5120" but 6144 was used), 2026-11-17 17:37Z. 128k total
-        # 1 955 + 75.0 ≈ 2 029.6 < 2 092, so the 4.0 bpw run stays the win.
-        # See QWEN3.6-35B-A3B.md for the section + Δ vs the 4.0 bpw winner.
-        "label": "Qwen3.6-35B-A3B — EXL3 5.0bpw, MTP 2, chunk 6144 (17:37Z)",
-        "color": "#e00080",
-        "prefill": [2054.9, 2452.8, 2450.9, 2328.0, 2127.3, 1954.6],
-        "decode": [98.1, 99.3, 93.7, 87.2, 79.3, 79.2, 75.0],
-    },
-    {
-        # Second 11-17 Q5 run — a genuine chunk 5120 (this run's tag matches
-        # its behavior, 18:06Z). Decode is clearly better than chunk 6144
-        # from 32k to 96k (+4 to +7%), prefill ~4-7% lower. 128k total
-        # 1 861 + 74.8 = 1 936 — not a win.
-        "label": "Qwen3.6-35B-A3B — EXL3 5.0bpw, MTP 2, chunk 5120 (18:06Z)",
-        "color": "#bcbd22",
-        "prefill": [1986.2, 2273.7, 2337.4, 2205.4, 2001.7, 1861.0],
-        "decode": [98.5, 98.2, 90.9, 90.8, 84.5, 81.8, 74.8],
-    },
-    {
-        # 11-17 Q6 tweaked full run, chunk 5120 (tag-genuine, 18:47Z).
-        # Prefill ~15-20% below the 4.0 bpw winner; decode ~9-18% below.
-        # 128k total 1 722 + 70.7 = 1 793 — not a win.
-        "label": "Qwen3.6-35B-A3B — EXL3 6.0bpw, MTP 2, chunk 5120 (18:47Z)",
-        "color": "#8c564b",
-        "prefill": [1856.7, 2000.2, 2108.5, 2026.8, 1844.7, 1722.3],
-        "decode": [99.3, 90.4, 87.0, 86.7, 78.6, 78.0, 70.7],
-    },
-    {
-        # 11-17 Q6 tweaked full run, chunk 6144 (button's tag matches here).
-        # Prefill is clearly better than 5120 from 16k on (+4.9 to +9.1%),
-        # decode notably slower (−4 to −16%), especially on longer runs.
-        # 128k total 1 902.7 — still below the 4.0 bpw winner, but best Q6
-        # combo for this chart.
-        "label": "Qwen3.6-35B-A3B — EXL3 6.0bpw, MTP 2, chunk 6144 (19:01Z)",
-        "color": "#e6550d",
-        "prefill": [1841.3, 2199.7, 2217.4, 2149.3, 1985.6, 1837.0],
-        "decode": [85.6, 87.0, 80.0, 75.8, 71.5, 71.2, 65.7],
-    },
-    {
         # Qwen4 winner: radiance engine, IQR-V4 (iq3r) trunk + bundled DFlash2
         # drafter, expert_tiered placement (18:28Z). 128k total 9 041 + 204.0 =
         # 9 245 — over 3x the EXL3 3.65 bpw winner (2 819 + 79.5 = 2 899). Run
@@ -104,6 +56,24 @@ RUNS = [
         "color": "#2ca02c",
         "prefill": [1186.1, 1465.5, 1520.0, 1554.3, 1543.6, 1571.6],
         "decode": [68.1, 44.6, 46.2, 46.0, 45.1, 45.0, 44.0],
+    },
+    {
+        # KAT-Coder winner: EXL3 5.0 bpw (hq), tweaked (chunk 5120, MTP 2,
+        # cpu_moe_split_experts 190 — the OOM floor), 2026-11-17 11:30Z.
+        # 128k total 1 203 + 53.6 = 1 257. See KAT-Coder.md.
+        "label": "KAT-Coder V2.5 Dev — EXL3 5.0bpw (hq), MTP 2, chunk 5120",
+        "color": "#e6550d",
+        "prefill": [1284.0, 1349.0, 1375.0, 1324.0, 1261.0, 1203.0],
+        "decode": [66.7, 73.1, 65.4, 64.9, 60.9, 57.0, 53.6],
+    },
+    {
+        # Nemotron 3.5 Lightning winner: EXL3 3.25 bpw, Q8 cache, no-spec,
+        # 2026-11-17 15:12Z full run (max_context 153600). 128k total
+        # 2 973 + 78.8 = 3 052. See NEMOTRON3.5-LIGHTNING.md.
+        "label": "Nemotron 3.5 Lightning 30B-A3B — EXL3 3.25bpw, Q8 cache",
+        "color": "#9467bd",
+        "prefill": [3380.0, 3758.0, 3627.0, 3400.0, 3163.0, 2973.0],
+        "decode": [102.6, 102.3, 101.1, 96.8, 88.9, 82.8, 78.8],
     },
 ]
 
