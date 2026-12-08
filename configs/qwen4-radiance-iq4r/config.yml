@@ -1,0 +1,97 @@
+# Qwen4-35B-A3B on radiance — IQ4_R (iq4r) trunk + bundled DFlash2 drafter.
+#
+# Sanitized copy of the run config used for the 2026-12-08 Q4 sweep (runs
+# 13-19 in QWEN4-35B-A3B.md). The original lives in the radiance repo's
+# config/ directory; this copy drops personal paths and workflow notes.
+#
+# Sibling of ../qwen4-radiance/config.yml (the iq3r runs), re-sized for the
+# larger iq4r container (43.5 GB vs 40.7 GB). The extra ~2.8 GB is almost
+# entirely expert weights, so the host pool grows to absorb them; the n-gram
+# table (19 GiB) stays on disk (mmap) in both quants and does not affect the
+# pool.
+#
+# Pinnable ceiling on a 32 GiB box: 32 GiB RAM - 4 GiB host headroom -
+# ~1.5 GiB amdgpu driver reserve ~= 26.5 GiB. host-pool-mib is set to 20480
+# (20 GiB) so pool + prefix + checkpoints + host arenas stay under the
+# host-mib cap (24576) and under the pinnable ceiling, leaving room for the
+# file tier's staging slots. weights-disk-tier stays on to catch any expert
+# spill.
+#
+# The sweep toggles: kv-cache-dtype (i4r = q4, i6r = q6, i8 = q8) crossed
+# with max-model-len (153600 / 256600). The active values below are the last
+# sweep run (q6 cache, 153600 context); the commented alternates record the
+# other combos.
+
+server:
+  host: 0.0.0.0
+  port: 8096
+  log: info
+  http-threads: 12
+  keep-alive-timeout: 120
+  max-body-mib: 512
+  live: true
+
+cards: [0]
+
+memory:
+  gpu-headroom-mib: 128
+  queue-reserve: 2
+  host-mib: 24576 # pin cap; pool + prefix + checkpoints + host arenas stay under this
+  host-headroom-mib: 4096 # headroom left for the OS
+
+scheduler:
+  warm-up: true
+  load-timeout: 600s
+  drain-timeout: 30s
+  max-in-flight: 8
+
+models:
+  qwen4-35b-a3b-iq4r:
+    # IQ4_R (iq4r) container with the DFlash2 drafter bundled at conversion.
+    # Relative to the radiance repo root, which run.sh cd's into.
+    model: ../../models/Qwen4-35b-a3b-rad/qwen4-35b-a3b-iq4r-v4-df2.rad
+    tp: 1
+    pin: true
+    priority: 10
+    max-num-seqs: 8
+    max-queued-requests: 64
+    max-model-len: 153600 # 150K; KV 8x150K i4r fits the card when experts stay in RAM
+    # max-model-len: 256600 # 256K variant from the sweep
+    max-num-batched-tokens: 4096
+    # kv-cache-dtype: i4r # q4 cache
+    kv-cache-dtype: i6r   # q6 cache
+    # kv-cache-dtype: i8  # q8 cache
+    sched-policy: latency
+    placement: expert_tiered
+    embedding-placement: ram
+    # vision-tower-placement: ram
+    mm-max-patches: 0
+    ngram-placement: disk # gathers ngram rows from the .rad on NVMe instead of pinning the table in host RAM
+    copyless-residents: true
+    checkpoint-slots: 16 # small counts favored; frees pool commit headroom
+    checkpoint-dtype: bf16
+    checkpoint-interval: 2048
+    state-cache-dtype: f32
+    host-pool-mib: 20480 # 20 GiB: iq4r experts are ~2.8 GB larger than iq3r; grow the pool toward the 26.5 GiB pinnable ceiling
+    weights-disk-tier: true # experts bigger than VRAM+pool: stream cold ones from the .rad on NVMe
+    prefix-cache-mib: 1024
+    prefix-cache-ttl: 300 # 0 = never
+    flex:
+      experts:
+        min-mib: 4096
+    num-speculative-tokens: 3
+    draft-window: adaptive
+    draft-depth0: on
+    draft-hybrid: on
+    temp: 1
+    top-p: 0.95
+    top-k: 20
+    min-p: 0.00
+    presence-penalty: 0.0
+    repetition-penalty: 1.0
+    reasoning-effort: high
+    reasoning-effort-map: xhigh=xhigh,high=high,low=low
+    thinking-token-budget: 8192
+    default-max-tokens: auto
+    max-tokens-cap: 153600 # match max-model-len
+    # max-tokens-cap: 256000 # match max-model-len (256K variant)

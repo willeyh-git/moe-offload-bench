@@ -178,7 +178,9 @@ custom `libr4d` HIP kernels) instead of TabbyApi / exllamav3, from an
 conversion (`qwen4-35b-a3b-iq3r-v4-df2.rad`, 38 GiB — the PLE n-gram table
 dominates). Run 12 is a second pass verifying run 11; the two agree within
 ~2% everywhere. Config and launcher:
-[configs/qwen4-radiance/](configs/qwen4-radiance/).
+[configs/qwen4-radiance/](configs/qwen4-radiance/); the Q4 sweep uses
+[configs/qwen4-radiance-iq4r/](configs/qwen4-radiance-iq4r/) (same layout,
+i4r-sized host pool, with the sweep's cache/context toggles commented in).
 
 ### Engine change vs the EXL3 runs
 
