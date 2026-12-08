@@ -237,63 +237,60 @@ matters more than tok/s.
 
 Runs 14–19 (2026-12-08 08:46–09:12Z) keep the Q4 (iq4r) trunk and sweep the
 KV-cache quant (**q4 / q6 / q8**) against max context (**153600 / 256K**).
-Run 13 is the implicit q4-cache / 153600 baseline (its container ships with
-the default i4r cache).
 
 Prefill TPS (median TTFT, s):
 
-| Run | Cache / ctx | 4k | 16k | 32k | 64k | 96k (n=2) | 128k (n=2) |
-| 14 | q8 / 256K | 5 275.0 (0.79) | 5 460.1 (2.99) | 5 389.3 (6.07) | 5 299.8 (12.34) | 6 547.5 (15.05) | 6 366.2 (20.26) |
-| 15 | q8 / 153600 | 7 020.4 (0.59) | 7 515.9 (2.17) | 7 416.5 (4.41) | 7 162.1 (9.13) | 6 954.3 (14.17) | 6 724.7 (19.18) |
-| 16 | q4 / 153600 | 7 169.7 (0.58) | 7 675.7 (2.12) | 7 695.3 (4.25) | 7 614.0 (8.59) | 7 439.9 (13.24) | 7 412.2 (17.40) |
-| 17 | q4 / 256K | 6 657.6 (0.62) | 7 170.6 (2.27) | 7 204.0 (4.54) | 7 121.7 (9.18) | 6 967.6 (14.14) | 6 966.4 (18.52) |
-| 18 | q6 / 256K | 5 196.9 (0.80) | 5 374.5 (3.03) | 5 326.9 (6.14) | 5 251.5 (12.45) | 5 125.6 (19.22) | 5 940.3 (21.72) |
-| 19 | q6 / 153600 | 7 005.6 (0.59) | 7 564.7 (2.16) | 7 532.3 (4.34) | 7 377.3 (8.86) | 7 069.0 (13.94) | 7 107.8 (18.15) |
+| Cache / ctx | 4k | 16k | 32k | 64k | 96k (n=2) | 128k (n=2) |
+| --- | --- | --- | --- | --- | --- | --- |
+| q4 / 153600 | 7 169.7 (0.58) | 7 675.7 (2.12) | 7 695.3 (4.25) | 7 614.0 (8.59) | 7 439.9 (13.24) | 7 412.2 (17.40) |
+| q6 / 153600 | 7 005.6 (0.59) | 7 564.7 (2.16) | 7 532.3 (4.34) | 7 377.3 (8.86) | 7 069.0 (13.94) | 7 107.8 (18.15) |
+| q8 / 153600 | 7 020.4 (0.59) | 7 515.9 (2.17) | 7 416.5 (4.41) | 7 162.1 (9.13) | 6 954.3 (14.17) | 6 724.7 (19.18) |
+| q4 / 256K | 6 657.6 (0.62) | 7 170.6 (2.27) | 7 204.0 (4.54) | 7 121.7 (9.18) | 6 967.6 (14.14) | 6 966.4 (18.52) |
+| q6 / 256K | 5 196.9 (0.80) | 5 374.5 (3.03) | 5 326.9 (6.14) | 5 251.5 (12.45) | 5 125.6 (19.22) | 5 940.3 (21.72) |
+| q8 / 256K | 5 275.0 (0.79) | 5 460.1 (2.99) | 5 389.3 (6.07) | 5 299.8 (12.34) | 6 547.5 (15.05) | 6 366.2 (20.26) |
 
 Decode TPS (window median, min–max):
 
-| Run | Cache / ctx | Short | 4k | 16k | 32k | 64k | 96k (n=2) | 128k (n=2) |
-| 14 | q8 / 256K | 193.35 (141.34–204.23) | 174.33 (169.57–186.19) | 169.02 (160.19–180.70) | 158.72 (144.67–170.28) | 150.21 (136.43–157.44) | 161.65 (160.29–163.02) | 145.04 (143.72–146.36) |
-| 15 | q8 / 153600 | 244.10 (199.21–258.55) | 223.14 (215.10–234.70) | 203.83 (198.11–215.99) | 203.96 (191.85–218.19) | 183.90 (163.49–188.33) | 160.26 (157.31–163.20) | 152.52 (151.81–153.22) |
-| 16 | q4 / 153600 | 250.58 (204.81–255.76) | 217.52 (207.52–238.01) | 212.58 (201.83–220.93) | 197.09 (185.38–213.28) | 189.58 (183.10–190.87) | 175.26 (168.06–182.47) | 165.25 (159.16–171.33) |
-| 17 | q4 / 256K | 242.29 (197.74–253.21) | 224.37 (205.69–234.11) | 210.01 (196.51–219.61) | 197.40 (186.24–207.36) | 179.02 (176.40–185.87) | 163.40 (163.07–163.73) | 162.66 (158.12–167.21) |
-| 18 | q6 / 256K | 205.81 (150.32–208.99) | 180.08 (164.10–185.97) | 162.56 (148.14–174.65) | 161.89 (149.58–169.80) | 154.07 (148.82–163.53) | 146.88 (146.85–146.90) | 155.54 (153.18–157.90) |
-| 19 | q6 / 153600 | 244.18 (201.25–255.30) | 243.67 (227.19–248.44) | 213.43 (192.99–219.78) | 196.21 (193.82–201.87) | 185.73 (183.11–194.64) | 173.00 (159.48–186.53) | 157.06 (149.35–164.77) |
+| Cache / ctx | Short | 4k | 16k | 32k | 64k | 96k (n=2) | 128k (n=2) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| q4 / 153600 | 250.58 (204.81–255.76) | 217.52 (207.52–238.01) | 212.58 (201.83–220.93) | 197.09 (185.38–213.28) | 189.58 (183.10–190.87) | 175.26 (168.06–182.47) | 165.25 (159.16–171.33) |
+| q6 / 153600 | 244.18 (201.25–255.30) | 243.67 (227.19–248.44) | 213.43 (192.99–219.78) | 196.21 (193.82–201.87) | 185.73 (183.11–194.64) | 173.00 (159.48–186.53) | 157.06 (149.35–164.77) |
+| q8 / 153600 | 244.10 (199.21–258.55) | 223.14 (215.10–234.70) | 203.83 (198.11–215.99) | 203.96 (191.85–218.19) | 183.90 (163.49–188.33) | 160.26 (157.31–163.20) | 152.52 (151.81–153.22) |
+| q4 / 256K | 242.29 (197.74–253.21) | 224.37 (205.69–234.11) | 210.01 (196.51–219.61) | 197.40 (186.24–207.36) | 179.02 (176.40–185.87) | 163.40 (163.07–163.73) | 162.66 (158.12–167.21) |
+| q6 / 256K | 205.81 (150.32–208.99) | 180.08 (164.10–185.97) | 162.56 (148.14–174.65) | 161.89 (149.58–169.80) | 154.07 (148.82–163.53) | 146.88 (146.85–146.90) | 155.54 (153.18–157.90) |
+| q8 / 256K | 193.35 (141.34–204.23) | 174.33 (169.57–186.19) | 169.02 (160.19–180.70) | 158.72 (144.67–170.28) | 150.21 (136.43–157.44) | 161.65 (160.29–163.02) | 145.04 (143.72–146.36) |
 
-At 128k, ranked by prefill + decode total (Δ vs the q4 / 153600 winner):
+At 128k, ranked by prefill + decode total:
 
-| Run | Cache / ctx | Prefill | Decode | Total | Δ |
-| 16 | q4 / 153600 | 7 412.2 | 165.25 | 7 577.5 | — |
-| 19 | q6 / 153600 | 7 107.8 | 157.06 | 7 264.9 | −4.1% |
-| 17 | q4 / 256K | 6 966.4 | 162.66 | 7 129.1 | −5.9% |
-| 15 | q8 / 153600 | 6 724.7 | 152.52 | 6 877.2 | −9.2% |
-| 14 | q8 / 256K | 6 366.2 | 145.04 | 6 511.2 | −14.1% |
-| 18 | q6 / 256K | 5 940.3 | 155.54 | 6 095.8 | −19.6% |
-
-Run 13 (default i4r cache, 153600) totals 7 581.7 — within noise of run 16,
-so the q4 / 153600 row doubles as the run-13 baseline.
+| Cache / ctx | Prefill | Decode | Total | Δ vs q4 / 153600 |
+| --- | ---: | ---: | ---: | ---: |
+| q4 / 153600 | 7 412.2 | 165.25 | 7 577.5 | — |
+| q6 / 153600 | 7 107.8 | 157.06 | 7 264.9 | −4.1% |
+| q4 / 256K | 6 966.4 | 162.66 | 7 129.1 | −5.9% |
+| q8 / 153600 | 6 724.7 | 152.52 | 6 877.2 | −9.2% |
+| q8 / 256K | 6 366.2 | 145.04 | 6 511.2 | −14.1% |
+| q6 / 256K | 5 940.3 | 155.54 | 6 095.8 | −19.6% |
 
 Findings:
 
-- **Run 16 (q4 cache / 153600) matches run 13 within noise** everywhere
-  (128k prefill 7 412 vs 7 419, decode 165.3 vs 162.8), confirming run 13's
-  container was already on the default i4r cache — the q4 cache row is the
-  speed ceiling for this trunk.
+- **q4 / 153600 is the speed ceiling for this trunk** — the container's
+  default i4r cache (run 13, not repeated here) matches it within noise
+  (128k prefill 7 419 vs 7 412, decode 162.8 vs 165.3).
 - **Cache quant costs scale q4 < q6 < q8**: at 153600 context, going q4 → q6
   costs ~4% total @128k and q4 → q8 ~9%. Decode follows the same order
   (165.3 → 157.1 → 152.5 @128k).
-- **256K context costs another ~6%** even on q4 (run 17), and hurts much more
-  paired with heavier caches — q8/256K (−14%) and q6/256K (−20%) are the two
+- **256K context costs another ~6%** even on q4, and hurts much more paired
+  with heavier caches — q8 / 256K (−14%) and q6 / 256K (−20%) are the two
   slowest configs of the sweep.
-- **Short-context prefill collapses on the q8/q6 256K runs**: runs 14 and 18
-  sit at ~5.2–5.3k @4k vs ~7.0–7.2k for every 153600 run, and both show odd
-  non-monotonic prefill (run 14: 5 300 @64k → 6 548 @96k; run 18: 5 126 @96k
-  → 5 940 @128k) — likely VRAM/KV-pool pressure at the 256K max-context
+- **Short-context prefill collapses on the q8/q6 256K runs**: they sit at
+  ~5.2–5.3k @4k vs ~7.0–7.2k for every 153600 run, and both show odd
+  non-monotonic prefill (q8/256K: 5 300 @64k → 6 548 @96k; q6/256K: 5 126
+  @96k → 5 940 @128k) — likely VRAM/KV-pool pressure at the 256K max-context
   setting. Their short decodes are also the sweep's worst (193.4 / 205.8).
 
-**Winner of the sweep: q4 cache at 153600 (run 16 ≡ run 13)** — the default
-i4r cache plus the smaller context window is the fastest Q4 configuration;
-there is no speed case for q6/q8 cache or 256K context on this container.
+**Winner of the sweep: q4 cache at 153600** — the default i4r cache plus the
+smaller context window is the fastest Q4 configuration; there is no speed
+case for q6/q8 cache or 256K context on this container.
 
 ### vs the EXL3 winner (run 10)
 
@@ -351,6 +348,9 @@ pinned experts + 112 offloaded, 2 819 / 79.5 @128k) vs radiance IQR-V4 (iq3r)
 - Run 13 uses a different quantization container (Q4 iq4r vs IQR-V4 iq3r), so
   its slower numbers reflect both the bigger weights and the quant, not an
   engine regression.
+- **Runs 11–13 used wrong sampling settings.** The 2026-12-08 sweep runs
+  (14–19) carry `proper temp, top-p, top-k, min-p` in their tags; treat the
+  iq3r / run-13 numbers as not directly comparable to the sweep.
 - Runs 14–19 change one variable at a time on the Q4 trunk (cache quant ×
   max context); the 256K runs are a different server setting than the
   153600 runs, so compare within a cache quant, not across, when reading the

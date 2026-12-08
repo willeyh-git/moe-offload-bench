@@ -84,9 +84,11 @@ Engine config docs: [`LLAMA_CPP_CONF.md`](LLAMA_CPP_CONF.md),
 
 Same layout as the per-model plots — prefill on top, decode below — with one
 line per model: the winning combo (highest total of prefill + decode at 128k,
-among runs that reached 128k). Qwen4 gets two lines: the radiance winner plus
-its best exllamav3 combo (EXL3 3.65 bpw, DFlash2 4 drafts, pinned experts +
-112 offloaded, 2 819 / 79.5 @128k). Q4-class quants for Ornith (EXL3 4.00
+among runs that reached 128k). Qwen4 gets three lines: the radiance winner
+(marked \* — ran with wrong sampling settings), its best exllamav3 combo
+(EXL3 3.65 bpw, DFlash2 4 drafts, pinned experts + 112 offloaded, 2 819 / 79.5
+@128k), and the Q4 (iq4r) q8-cache / 153600-context sweep run (6 725 / 152.5
+@128k, proper sampling). Q4-class quants for Ornith (EXL3 4.00
 bpw) and Qwen3.6 (EXL3 4.00 bpw); KAT-Coder is EXL3 5.00 bpw (hq) and Nemotron
 3.5 Lightning EXL3 3.25 bpw; QFn Coder is IQ1_M, included for reference.
 
@@ -97,7 +99,7 @@ bpw) and Qwen3.6 (EXL3 4.00 bpw); KAT-Coder is EXL3 5.00 bpw (hq) and Nemotron
 | Ornith 1.5 35B-A3B | EXL3 4.0 bpw, no-spec / exllamav3 (tweaked)† | **1 925 tok/s** | **55.7 tok/s** |
 | Qwen3.6-35B-A3B | EXL3 4.0 bpw, MTP (2), chunk 5120 / exllamav3 (tweaked) | **2 009 tok/s** | **82.8 tok/s** |
 | Qwen3.6-35B-A3B (6.00 bpw best combo)†† | EXL3 6.0 bpw, MTP (2), chunk 6144 / exllamav3 (tweaked) | 1 837 tok/s | 65.1 tok/s |
-| Qwen4-35B-A3B | IQR-V4 (iq3r) + DFlash2 / radiance††† | **9 041 tok/s** | **204.0 tok/s** |
+| Qwen4-35B-A3B | IQR-V4 (iq3r) + DFlash2 / radiance†††\* | **9 041 tok/s** | **204.0 tok/s** |
 | Qwen3.8-Flash-Next Coder | IQ1_M / Polystrata nov-7 `--spec 2` | 1 572 tok/s | 44.0 tok/s |
 | KAT-Coder V2.5 Dev (MTP) | EXL3 5.0 bpw (hq), MTP (2), chunk 5120 / exllamav3 (tweaked)‡ | **1 203 tok/s** | **53.6 tok/s** |
 | Nemotron 3.5 Lightning 30B-A3B | EXL3 3.25 bpw, Q8 cache, no-spec / exllamav3§ | **2 973 tok/s** | **78.8 tok/s** |
@@ -148,6 +150,15 @@ the 6.00 bpw section of [QWEN3.6-35B-A3B.md](QWEN3.6-35B-A3B.md).
  prior EXL3 3.65 bpw winner (2 819 / 79.5, total 2 899); run 12 (18:45Z)
  reproduces it within ~2%. 96k/128k decode medians rest on 2 runs each;
  15.6 GB VRAM + 22.2 GB system RAM at full load. See
+ [QWEN4-35B-A3B.md](QWEN4-35B-A3B.md).
+
+\* The radiance iq3r runs (11–12, and the Q4 iq4r run 13) used **wrong
+ sampling settings**; the 2026-12-08 Q4 sweep (runs 14–19) uses proper temp /
+ top-p / top-k / min-p, so treat the iq3r numbers as not directly comparable
+ to the sweep lines. The Q4 iq4r sweep line on the chart is the q8-cache /
+ 153600-context run (run 15, 08:51Z); the sweep's fastest config (q4 cache /
+ 153600, run 16) lands at 7 412 / 165.3 @128k — still ~18% below the
+ iq3r winner on prefill. See the KV-cache sweep section of
  [QWEN4-35B-A3B.md](QWEN4-35B-A3B.md).
 
 The Qwen4 sweep (2026-12-06/07) also settles chunk size and drafter choice for

@@ -45,10 +45,23 @@ RUNS = [
         # drafter, expert_tiered placement (18:28Z). 128k total 9 041 + 204.0 =
         # 9 245 — over 3x the EXL3 3.65 bpw winner (2 819 + 79.5 = 2 899). Run
         # 12 (18:45Z) reproduces it within ~2%. See QWEN4-35B-A3B.md.
-        "label": "Qwen4-35B-A3B — radiance, IQR-V4 iq3r + DFlash2 (18:28Z)",
+        # * ran with wrong sampling settings — the 2026-12-08 sweep (runs
+        # 14-19) uses proper temp / top-p / top-k / min-p.
+        "label": "Qwen4-35B-A3B — radiance, IQR-V4 iq3r + DFlash2 (18:28Z)*",
         "color": "#008800",
         "prefill": [9386.4, 9536.3, 9407.2, 9290.9, 9120.5, 9040.6],
         "decode": [275.3, 264.4, 247.1, 247.7, 213.7, 211.2, 204.0],
+    },
+    {
+        # Qwen4 Q4 sweep entry: radiance engine, Q4 (iq4r) trunk, q8 KV
+        # cache, 153600 max context (2026-12-08 08:51Z, run 15), proper
+        # temp / top-p / top-k / min-p. 128k total 6 725 + 152.5 = 6 877 —
+        # the q8 cache costs ~9% vs the q4-cache Q4 run (run 16). See
+        # QWEN4-35B-A3B.md.
+        "label": "Qwen4-35B-A3B — radiance, Q4 iq4r, q8 cache, 153600 ctx (08:51Z)",
+        "color": "#8c564b",
+        "prefill": [7020.4, 7515.9, 7416.5, 7162.1, 6954.3, 6724.7],
+        "decode": [244.1, 223.1, 203.8, 204.0, 183.9, 160.3, 152.5],
     },
     {
         # Qwen4 on exllamav3: EXL3 3.65 bpw, DFlash2 (4 drafts), pinned
@@ -121,11 +134,13 @@ def main():
     )
 
     fig.suptitle(
-        "Best Q4-class combo per model\n(highest total prefill + decode @128k)",
+        "Best Q4-class combo per model\n(highest total prefill + decode @128k)\n"
+        "* radiance iq3r runs used wrong sampling settings; the Q4 iq4r sweep "
+        "runs use proper temp / top-p / top-k / min-p",
         y=0.995,
     )
     out = os.path.join(os.path.dirname(__file__), "best_q4_128k.png")
-    fig.tight_layout(rect=(0, 0, 1, 0.93))
+    fig.tight_layout(rect=(0, 0, 1, 0.90))
     fig.savefig(out, dpi=150)
     print("saved", out)
 
